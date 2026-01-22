@@ -1,0 +1,6 @@
+@BraintreePaymentAPI_HostAddress = http://localhost:5010
+
+GET {{BraintreePaymentAPI_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
