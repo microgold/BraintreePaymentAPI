@@ -1,4 +1,5 @@
-﻿using BraintreePaymentAPI.Services;
+﻿using BraintreePaymentAPI.Models;
+using BraintreePaymentAPI.Services;
 using Microsoft.AspNetCore.Mvc;
 
 namespace BraintreePaymentAPI.Controllers
@@ -28,7 +29,6 @@ namespace BraintreePaymentAPI.Controllers
             {
                 var gateway = _braintreeService.GetGateway();
 
-                // Just verify we can get the gateway instance
                 if (gateway != null)
                 {
                     return Ok(new
@@ -55,6 +55,8 @@ namespace BraintreePaymentAPI.Controllers
         /// Gets a client token for client-side initialization
         /// </summary>
         [HttpGet("client-token")]
+        [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> GetClientToken()
         {
             try
@@ -70,6 +72,47 @@ namespace BraintreePaymentAPI.Controllers
                     message = "Failed to generate client token",
                     error = ex.Message
                 });
+            }
+        }
+
+        /// <summary>
+        /// Processes a payment transaction
+        /// </summary>
+        /// <param name="request">Payment details including nonce and amount</param>
+        /// <returns>Payment result</returns>
+        [HttpPost("checkout")]
+        [ProducesResponseType(typeof(PaymentResponse), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> ProcessPayment([FromBody] PaymentRequest request)
+        {
+            // Validate the model
+            if (!ModelState.IsValid)
+            {
+                var errors = ModelState.Values
+                    .SelectMany(v => v.Errors)
+                    .Select(e => e.ErrorMessage)
+                    .ToList();
+
+                return BadRequest(PaymentResponse.CreateFailure(
+                    "Invalid payment request",
+                    errors));
+            }
+
+            try
+            {
+                var result = await _braintreeService.ProcessPaymentAsync(request);
+
+                // Return 200 OK for both successful and declined payments
+                // The client should check the Success property to determine the outcome
+                return Ok(result);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Unexpected error processing payment");
+                return StatusCode(500, PaymentResponse.CreateFailure(
+                    "An unexpected error occurred",
+                    new List<string> { ex.Message }));
             }
         }
     }

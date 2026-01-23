@@ -1,4 +1,5 @@
 ﻿using Braintree;
+using BraintreePaymentAPI.Models;
 
 namespace BraintreePaymentAPI.Services
 {
@@ -16,5 +17,10 @@ namespace BraintreePaymentAPI.Services
         /// Generates a client token for client-side SDK initialization
         /// </summary>
         Task<string> GenerateClientTokenAsync();
+
+        /// <summary>
+        /// Processes a payment transaction
+        /// </summary>
+        Task<PaymentResponse> ProcessPaymentAsync(PaymentRequest request);
     }
 }
